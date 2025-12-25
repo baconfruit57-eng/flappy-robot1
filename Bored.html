@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Flappy Robot</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #111;
+      font-family: Arial, sans-serif;
+    }
+
+    #gameCanvas {
+      background: linear-gradient(#1a1a1a, #000);
+      display: block;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    #score {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-size: 32px;
+      font-weight: bold;
+      text-shadow: 0 0 10px #0ff;
+      z-index: 2;
+    }
+
+    #retryBtn {
+      position: absolute;
+      top: 400px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 25px;
+      font-size: 20px;
+      font-weight: bold;
+      background: #0ff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      display: none;
+      z-index: 2;
+    }
+
+    #pauseBtn {
+      position: absolute;
+      top: 100px;
+      left: calc(50% - 250px);
+      padding: 8px 16px;
+      font-size: 16px;
+      font-weight: bold;
+      background: #ff0;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    #pauseBtn:hover { background: #ff5; }
+    #retryBtn:hover { background: #5ff; }
+  </style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="600" height="800"></canvas>
+<div id="score">0</div>
+<button id="pauseBtn">Pause</button>
+<button id="retryBtn">Retry</button>
+
+<script>
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const retryBtn = document.getElementById("retryBtn");
+  const pauseBtn = document.getElementById("pauseBtn");
+
+  let robot, pipes, frame, score, gameOver, paused;
+
+  function resetGame() {
+    robot = {
+      x: 100,
+      y: 300,
+      width: 40,
+      height: 40,
+      gravity: 0.4,
+      velocity: 0,
+      jump: -7
+    };
+
+    pipes = [];
+    frame = 0;
+    score = 0;
+    gameOver = false;
+    paused = false;
+
+    document.getElementById("score").innerText = 0;
+    retryBtn.style.display = "none";
+    pauseBtn.innerText = "Pause";
+
+    gameLoop();
+  }
+
+  function drawRobot() {
+    ctx.fillStyle = "#0ff";
+    ctx.fillRect(robot.x, robot.y, robot.width, robot.height);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(robot.x + 25, robot.y + 10, 10, 10);
+  }
+
+  function createPipes() {
+    if (frame % 90 === 0) {
+      let gap = 180;
+      let topHeight = Math.random() * 300 + 50;
+      pipes.push({
+        x: canvas.width,
+        top: topHeight,
+        bottom: topHeight + gap,
+        width: 60,
+        hue: Math.random() * 360,
+        passed: false
+      });
+    }
+  }
+
+  function drawPipes() {
+    pipes.forEach(pipe => {
+      ctx.fillStyle = `hsl(${pipe.hue}, 100%, 50%)`;
+      ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+      ctx.fillRect(pipe.x, pipe.bottom, pipe.width, canvas.height - pipe.bottom);
+    });
+  }
+
+  function updatePipes() {
+    pipes.forEach(pipe => {
+      pipe.x -= 3;
+
+      if (!pipe.passed && pipe.x + pipe.width < robot.x) {
+        pipe.passed = true;
+        score++;
+        document.getElementById("score").innerText = score;
+      }
+
+      if (
+        robot.x < pipe.x + pipe.width &&
+        robot.x + robot.width > pipe.x &&
+        (robot.y < pipe.top || robot.y + robot.height > pipe.bottom)
+      ) {
+        gameOver = true;
+      }
+    });
+
+    pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+  }
+
+  function updateRobot() {
+    robot.velocity += robot.gravity;
+    robot.y += robot.velocity;
+
+    if (robot.y + robot.height > canvas.height || robot.y < 0) {
+      gameOver = true;
+    }
+  }
+
+  function drawInstructionText() {
+    ctx.fillStyle = "#fff";
+    ctx.font = "18px Arial";
+    ctx.fillText("Press Q to pause", 20, 40);
+  }
+
+  function gameLoop() {
+    if (paused) return;
+
+    if (gameOver) {
+      ctx.fillStyle = "red";
+      ctx.font = "40px Arial";
+      ctx.fillText("GAME OVER", canvas.width / 2 - 120, canvas.height / 2);
+      retryBtn.style.display = "block";
+      return;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawInstructionText();
+    drawRobot();
+    createPipes();
+    drawPipes();
+    updatePipes();
+    updateRobot();
+
+    frame++;
+    requestAnimationFrame(gameLoop);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "q") {
+      paused = !paused;
+      pauseBtn.innerText = paused ? "Resume" : "Pause";
+      if (!paused) gameLoop();
+    } else {
+      if (!paused) robot.velocity = robot.jump;
+    }
+  });
+
+  document.addEventListener("mousedown", () => {
+    if (!paused) robot.velocity = robot.jump;
+  });
+
+  retryBtn.addEventListener("click", resetGame);
+  pauseBtn.addEventListener("click", () => {
+    paused = !paused;
+    pauseBtn.innerText = paused ? "Resume" : "Pause";
+    if (!paused) gameLoop();
+  });
+
+  resetGame();
+</script>
+
+</body>
+</html>
